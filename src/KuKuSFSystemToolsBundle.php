@@ -78,6 +78,7 @@ class KuKuSFSystemToolsBundle extends AbstractBundle
                 $config['expose_db_version'] ? service('doctrine.dbal.default_connection')->nullOnInvalid() : null,
                 service('kuku_sf_system_tools.deploy_log_parser'),
                 $config['admin']['deploy_log'],
+                '%kernel.project_dir%',
             ])
             ->alias(SystemInfo::class, 'kuku_sf_system_tools.system_info');
 

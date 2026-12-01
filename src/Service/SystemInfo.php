@@ -24,6 +24,8 @@ readonly class SystemInfo
         private ?object $connection = null,
         private ?DeployLogParser $deployLogParser = null,
         private ?string $deployLog = null,
+        /** Project directory containing a committed `project_id` file. */
+        private ?string $projectDir = null,
     ) {
     }
 
@@ -31,6 +33,7 @@ readonly class SystemInfo
      * @return array{
      *     sf_version: string,
      *     php_version: string,
+     *     project_id: ?string,
      *     db_platform?: ?string,
      *     db_version?: ?string,
      *     last_deploy?: ?array{at: ?string, status: string},
@@ -41,6 +44,7 @@ readonly class SystemInfo
         $info = [
             'sf_version' => $this->exposeSFVersion ? Kernel::VERSION : 'N/A',
             'php_version' => $this->exposePHPVersion ? \PHP_VERSION : 'N/A',
+            'project_id' => $this->projectId(),
         ];
 
         if ($this->exposeDbVersion) {
@@ -52,6 +56,41 @@ readonly class SystemInfo
         }
 
         return $info;
+    }
+
+    /**
+     * Stable project id (`owner/repo`), read only from committed `project_id` in project root.
+     * Missing, unreadable or empty ids are not guessed.
+     */
+    private function projectId(): ?string
+    {
+        if (null === $this->projectDir) {
+            return null;
+        }
+
+        $file = $this->projectDir.'/project_id';
+        if (!is_file($file) || !is_readable($file)) {
+            return null;
+        }
+
+        $contents = @file_get_contents($file);
+        if (false === $contents) {
+            return null;
+        }
+
+        $id = trim($contents);
+
+        // Valid `owner/repo` only; empty or malformed ids are rejected (null), never guessed.
+        if ('' === $id || 1 !== preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/[A-Za-z0-9._-]+$/', $id)) {
+            return null;
+        }
+
+        $repo = substr($id, strpos($id, '/') + 1);
+        if ('.' === $repo || '..' === $repo || str_ends_with(strtolower($repo), '.git')) {
+            return null;
+        }
+
+        return $id;
     }
 
     /**

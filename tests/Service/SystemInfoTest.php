@@ -58,9 +58,12 @@ class SystemInfoTest extends TestCase
 
     public function testOnlyTheVersionsByDefault(): void
     {
-        self::assertSame(['sf_version' => 'N/A', 'php_version' => 'N/A'], (new SystemInfo())->getInfo());
         self::assertSame(
-            ['sf_version' => Kernel::VERSION, 'php_version' => \PHP_VERSION],
+            ['sf_version' => 'N/A', 'php_version' => 'N/A', 'project_id' => null],
+            (new SystemInfo())->getInfo(),
+        );
+        self::assertSame(
+            ['sf_version' => Kernel::VERSION, 'php_version' => \PHP_VERSION, 'project_id' => null],
             (new SystemInfo(true, true))->getInfo(),
         );
     }
@@ -83,6 +86,56 @@ class SystemInfoTest extends TestCase
 
         self::assertSame($name, $info['db_platform'] ?? null);
         self::assertSame('12.3.4-MariaDB-deb12', $info['db_version'] ?? null);
+    }
+
+    public function testProjectIdFromCommittedFile(): void
+    {
+        $dir = sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id';
+        (new Filesystem())->dumpFile($dir.'/project_id', "elkuku/shop\n");
+
+        $info = (new SystemInfo(projectDir: $dir))->getInfo();
+        self::assertSame('elkuku/shop', $info['project_id']);
+        self::assertArrayHasKey('project_id', $info);
+    }
+
+    /**
+     * @return iterable<string, array{?string}>
+     */
+    public static function invalidProjectIds(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'whitespace' => ["   \n"];
+        yield 'no slash' => ['elkuku'];
+        yield 'empty owner' => ['/shop'];
+        yield 'empty repo' => ['elkuku/'];
+        yield 'extra segment' => ['elkuku/shop/extra'];
+        yield 'github url' => ['https://github.com/elkuku/shop'];
+        yield 'git suffix' => ['elkuku/shop.git'];
+        yield 'dot repo' => ['elkuku/.'];
+        yield 'dotdot repo' => ['elkuku/..'];
+        yield 'not a project id' => ['shop.example.com'];
+    }
+
+    #[DataProvider('invalidProjectIds')]
+    public function testInvalidProjectIdRejectedNotGuessed(?string $contents): void
+    {
+        $dir = sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id-invalid';
+        (new Filesystem())->dumpFile($dir.'/project_id', $contents ?? '');
+
+        $info = (new SystemInfo(projectDir: $dir))->getInfo();
+        self::assertNull($info['project_id']);
+        // never guessed from anything else
+        self::assertArrayHasKey('project_id', $info);
+    }
+
+    public function testMissingProjectIdFileIsNull(): void
+    {
+        $dir = sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id-missing';
+        (new Filesystem())->mkdir($dir);
+
+        $info = (new SystemInfo(projectDir: $dir))->getInfo();
+        self::assertNull($info['project_id']);
+        self::assertNull((new SystemInfo())->getInfo()['project_id']);
     }
 
     public function testTheDatabaseWithoutOrWithAFailingConnection(): void

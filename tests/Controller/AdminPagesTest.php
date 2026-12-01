@@ -196,7 +196,11 @@ class AdminPagesTest extends TestCase
 
         self::assertSame(200, $client->getResponse()->getStatusCode());
         self::assertSame(
-            ['sf_version' => \Symfony\Component\HttpKernel\Kernel::VERSION, 'php_version' => 'N/A'],
+            [
+                'sf_version' => \Symfony\Component\HttpKernel\Kernel::VERSION,
+                'php_version' => 'N/A',
+                'project_id' => null,
+            ],
             json_decode((string) $client->getResponse()->getContent(), true),
         );
     }
