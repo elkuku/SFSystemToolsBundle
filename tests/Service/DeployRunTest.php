@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests\Service;
 
-use DateTimeImmutable;
 use KuKu\SFSystemToolsBundle\Service\DeployRun;
 use KuKu\SFSystemToolsBundle\Service\DeployStep;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -35,24 +36,24 @@ class DeployRunTest extends TestCase
     {
         $run = new DeployRun('Wed 18 Nov 2026 08:11:59 PM UTC', '', true);
 
-        self::assertSame('just now', $run->startedAgo(new DateTimeImmutable('2026-11-18 20:12:30 UTC')));
-        self::assertSame('1 minute ago', $run->startedAgo(new DateTimeImmutable('2026-11-18 20:13:30 UTC')));
-        self::assertSame('3 hours ago', $run->startedAgo(new DateTimeImmutable('2026-11-18 23:20:00 UTC')));
-        self::assertSame('5 days ago', $run->startedAgo(new DateTimeImmutable('2026-11-23 21:00:00 UTC')));
-        self::assertSame('2 months ago', $run->startedAgo(new DateTimeImmutable('2027-01-20 00:00:00 UTC')));
-        self::assertNull((new DeployRun('Mon 1 Jan', '', true))->startedAgo(new DateTimeImmutable()));
+        self::assertSame('just now', $run->startedAgo(new \DateTimeImmutable('2026-11-18 20:12:30 UTC')));
+        self::assertSame('1 minute ago', $run->startedAgo(new \DateTimeImmutable('2026-11-18 20:13:30 UTC')));
+        self::assertSame('3 hours ago', $run->startedAgo(new \DateTimeImmutable('2026-11-18 23:20:00 UTC')));
+        self::assertSame('5 days ago', $run->startedAgo(new \DateTimeImmutable('2026-11-23 21:00:00 UTC')));
+        self::assertSame('2 months ago', $run->startedAgo(new \DateTimeImmutable('2027-01-20 00:00:00 UTC')));
+        self::assertNull((new DeployRun('Mon 1 Jan', '', true))->startedAgo(new \DateTimeImmutable()));
     }
 
     public function testStatus(): void
     {
-        self::assertSame(DeployRun::STATUS_OK, (new DeployRun('d', " [OK] Already at the latest version", true))->status());
+        self::assertSame(DeployRun::STATUS_OK, (new DeployRun('d', ' [OK] Already at the latest version', true))->status());
         self::assertSame(DeployRun::STATUS_ERRORS, (new DeployRun('d', 'Script cache:clear returned with error code 255', true))->status());
         self::assertSame(DeployRun::STATUS_UNFINISHED, (new DeployRun('d', 'OK', false))->status());
     }
 
     public function testSteps(): void
     {
-        $run = new DeployRun('d', implode("\n", [
+        $run = new DeployRun('d', \implode("\n", [
             'warming up',
             '**** Installing composer dependencies ...',
             'Nothing to install',

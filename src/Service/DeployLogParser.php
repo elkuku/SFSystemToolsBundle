@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Service;
 
 /**
@@ -29,35 +31,35 @@ class DeployLogParser
             if ($open || [] !== $lines) {
                 // A run that ended before its date line still gets a title.
                 $title = $open ? ($startedAt ?? '(no date)') : null;
-                $runs[] = new DeployRun($title, implode("\n", $lines), $finished);
+                $runs[] = new DeployRun($title, \implode("\n", $lines), $finished);
             }
             $open = false;
             $startedAt = null;
             $lines = [];
         };
 
-        foreach (explode("\n", $contents) as $line) {
-            $line = rtrim($line);
+        foreach (\explode("\n", $contents) as $line) {
+            $line = \rtrim($line);
 
-            if (str_starts_with($line, self::START)) {
+            if (\str_starts_with($line, self::START)) {
                 $flush(false);
                 $open = true;
                 continue;
             }
 
-            if (str_starts_with($line, self::END)) {
+            if (\str_starts_with($line, self::END)) {
                 if ($open) {
                     $flush(true);
                 }
                 continue;
             }
 
-            if ('' === trim($line)) {
+            if ('' === \trim($line)) {
                 continue;
             }
 
             if ($open && null === $startedAt) {
-                $startedAt = trim($line);
+                $startedAt = \trim($line);
                 continue;
             }
 

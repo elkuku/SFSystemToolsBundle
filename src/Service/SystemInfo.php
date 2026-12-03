@@ -1,10 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Service;
 
-use DateTimeInterface;
 use Symfony\Component\HttpKernel\Kernel;
-use Throwable;
 
 /**
  * The facts for the public /system/info/ endpoint, e.g. for the KuKu project checker.
@@ -69,24 +69,24 @@ readonly class SystemInfo
         }
 
         $file = $this->projectDir.'/project_id';
-        if (!is_file($file) || !is_readable($file)) {
+        if (!\is_file($file) || !\is_readable($file)) {
             return null;
         }
 
-        $contents = @file_get_contents($file);
+        $contents = @\file_get_contents($file);
         if (false === $contents) {
             return null;
         }
 
-        $id = trim($contents);
+        $id = \trim($contents);
 
         // Valid `owner/repo` only; empty or malformed ids are rejected (null), never guessed.
-        if ('' === $id || 1 !== preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/[A-Za-z0-9._-]+$/', $id)) {
+        if ('' === $id || 1 !== \preg_match('/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\/[A-Za-z0-9._-]+$/', $id)) {
             return null;
         }
 
-        $repo = substr($id, strpos($id, '/') + 1);
-        if ('.' === $repo || '..' === $repo || str_ends_with(strtolower($repo), '.git')) {
+        $repo = \substr($id, \strpos($id, '/') + 1);
+        if ('.' === $repo || '..' === $repo || \str_ends_with(\strtolower($repo), '.git')) {
             return null;
         }
 
@@ -106,19 +106,19 @@ readonly class SystemInfo
         }
 
         try {
-            $class = strtolower((new \ReflectionClass($this->connection->getDatabasePlatform()))->getShortName());
+            $class = \strtolower((new \ReflectionClass($this->connection->getDatabasePlatform()))->getShortName());
             $platform = match (true) {
-                str_contains($class, 'mariadb') => 'mariadb',
-                str_contains($class, 'mysql') => 'mysql',
-                str_contains($class, 'postgre') => 'postgresql',
-                str_contains($class, 'sqlite') => 'sqlite',
-                str_contains($class, 'sqlserver') => 'sqlserver',
-                str_contains($class, 'oracle') => 'oracle',
-                default => preg_replace('/\d*platform$/', '', $class),
+                \str_contains($class, 'mariadb') => 'mariadb',
+                \str_contains($class, 'mysql') => 'mysql',
+                \str_contains($class, 'postgre') => 'postgresql',
+                \str_contains($class, 'sqlite') => 'sqlite',
+                \str_contains($class, 'sqlserver') => 'sqlserver',
+                \str_contains($class, 'oracle') => 'oracle',
+                default => \preg_replace('/\d*platform$/', '', $class),
             };
 
             return [$platform, (string) $this->connection->getServerVersion()];
-        } catch (Throwable) {
+        } catch (\Throwable) {
             return [null, null];
         }
     }
@@ -131,11 +131,11 @@ readonly class SystemInfo
      */
     private function lastDeploy(): ?array
     {
-        if (!$this->deployLogParser instanceof DeployLogParser || null === $this->deployLog || !is_file($this->deployLog)) {
+        if (!$this->deployLogParser instanceof DeployLogParser || null === $this->deployLog || !\is_file($this->deployLog)) {
             return null;
         }
 
-        $contents = @file_get_contents($this->deployLog);
+        $contents = @\file_get_contents($this->deployLog);
         $runs = false === $contents ? [] : $this->deployLogParser->parse($contents);
         $run = [] === $runs ? null : $runs[\count($runs) - 1];
 
@@ -144,7 +144,7 @@ readonly class SystemInfo
         }
 
         return [
-            'at' => $run->startedAtDate()?->format(DateTimeInterface::ATOM),
+            'at' => $run->startedAtDate()?->format(\DateTimeInterface::ATOM),
             'status' => $run->status(),
         ];
     }

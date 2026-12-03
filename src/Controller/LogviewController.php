@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Controller;
 
-use DateTimeImmutable;
 use KuKu\SFSystemToolsBundle\Service\DeployCalendar;
 use KuKu\SFSystemToolsBundle\Service\DeployLogParser;
 use KuKu\SFSystemToolsBundle\Service\DeployRun;
@@ -39,10 +40,10 @@ class LogviewController
         $runs = [];
         $error = null;
 
-        if (!is_file($this->logFile)) {
+        if (!\is_file($this->logFile)) {
             $error = 'No deploy log found at '.$this->logFile;
         } else {
-            $contents = @file_get_contents($this->logFile);
+            $contents = @\file_get_contents($this->logFile);
             if (false === $contents) {
                 $error = 'The deploy log could not be read: '.$this->logFile;
             } else {
@@ -50,18 +51,18 @@ class LogviewController
             }
         }
 
-        $now = new DateTimeImmutable();
+        $now = new \DateTimeImmutable();
         $latest = [] === $runs ? null : \count($runs) - 1;
 
         // The requested run, or the newest one.
-        $position = filter_var($request->query->get('run'), \FILTER_VALIDATE_INT);
+        $position = \filter_var($request->query->get('run'), \FILTER_VALIDATE_INT);
         $selected = false !== $position && isset($runs[$position]) ? $position : $latest;
         $run = null === $selected ? null : $runs[$selected];
 
         // The requested month, or the one of the selected run, or the current one.
         $monthParam = (string) $request->query->get('month', '');
-        $month = 1 === preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monthParam)
-            ? new DateTimeImmutable($monthParam.'-01')
+        $month = 1 === \preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monthParam)
+            ? new \DateTimeImmutable($monthParam.'-01')
             : ($run?->startedAtDate() ?? $now);
 
         // Other runs on the same day as the selected one, for switching between them.
@@ -80,10 +81,10 @@ class LogviewController
             'log_file' => $this->logFile,
             'error' => $error,
             'run_count' => \count($runs),
-            'failed_count' => \count(array_filter($runs, static fn (DeployRun $r): bool => DeployRun::STATUS_OK !== $r->status())),
+            'failed_count' => \count(\array_filter($runs, static fn (DeployRun $r): bool => DeployRun::STATUS_OK !== $r->status())),
             'latest_ago' => null === $latest ? null : $runs[$latest]->startedAgo($now),
             'calendar' => (new DeployCalendar())->build($runs, $month, $selected),
-            'undated' => array_filter($runs, static fn (DeployRun $r): bool => !$r->startedAtDate() instanceof \DateTimeImmutable),
+            'undated' => \array_filter($runs, static fn (DeployRun $r): bool => !$r->startedAtDate() instanceof \DateTimeImmutable),
             'selected' => $selected,
             'is_latest' => null !== $selected && $selected === $latest,
             'run' => $run,

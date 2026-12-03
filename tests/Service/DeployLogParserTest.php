@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests\Service;
 
 use KuKu\SFSystemToolsBundle\Service\DeployLogParser;

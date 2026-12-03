@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests\Service;
 
-use DateTimeImmutable;
 use KuKu\SFSystemToolsBundle\Service\DeployCalendar;
 use KuKu\SFSystemToolsBundle\Service\DeployRun;
 use PHPUnit\Framework\TestCase;
@@ -25,7 +26,7 @@ class DeployCalendarTest extends TestCase
 
     public function testLaysOutTheMonthFromMonday(): void
     {
-        $calendar = (new DeployCalendar())->build($this->runs(), new DateTimeImmutable('2026-11-15'));
+        $calendar = (new DeployCalendar())->build($this->runs(), new \DateTimeImmutable('2026-11-15'));
 
         self::assertSame('November 2026', $calendar['label']);
         self::assertSame('2026-11', $calendar['month']);
@@ -40,9 +41,9 @@ class DeployCalendarTest extends TestCase
 
     public function testMarksTheDaysWithRuns(): void
     {
-        $calendar = (new DeployCalendar())->build($this->runs(), new DateTimeImmutable('2026-11-01'), 2);
+        $calendar = (new DeployCalendar())->build($this->runs(), new \DateTimeImmutable('2026-11-01'), 2);
 
-        $days = array_values(array_filter(array_merge(...$calendar['weeks']), static fn (?array $day): bool => null !== $day && [] !== $day['runs']));
+        $days = \array_values(\array_filter(\array_merge(...$calendar['weeks']), static fn (?array $day): bool => null !== $day && [] !== $day['runs']));
 
         self::assertCount(1, $days);
         self::assertSame(23, $days[0]['day']);
@@ -57,15 +58,15 @@ class DeployCalendarTest extends TestCase
     {
         $builder = new DeployCalendar();
 
-        $november = $builder->build($this->runs(), new DateTimeImmutable('2026-11-01'));
+        $november = $builder->build($this->runs(), new \DateTimeImmutable('2026-11-01'));
         self::assertSame('2026-10', $november['prev']);
         self::assertSame('2026-12', $november['next']);
 
-        $october = $builder->build($this->runs(), new DateTimeImmutable('2026-10-01'));
+        $october = $builder->build($this->runs(), new \DateTimeImmutable('2026-10-01'));
         self::assertNull($october['prev']);
 
         // A month without runs still links to its neighbours.
-        $june = $builder->build($this->runs(), new DateTimeImmutable('2027-06-01'));
+        $june = $builder->build($this->runs(), new \DateTimeImmutable('2027-06-01'));
         self::assertSame('2026-12', $june['prev']);
         self::assertNull($june['next']);
     }

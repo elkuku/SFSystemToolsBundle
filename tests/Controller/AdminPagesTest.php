@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests\Controller;
 
-use Symfony\Component\HttpKernel\Kernel;
 use KuKu\SFSystemToolsBundle\Tests\App\TestKernel;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 
 class AdminPagesTest extends TestCase
@@ -17,7 +19,7 @@ class AdminPagesTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->deployLog = sys_get_temp_dir().'/kuku_sf_system_tools_test/deploy.log';
+        $this->deployLog = \sys_get_temp_dir().'/kuku_sf_system_tools_test/deploy.log';
         (new Filesystem())->remove($this->deployLog);
     }
 
@@ -45,7 +47,7 @@ class AdminPagesTest extends TestCase
 
     public function testLogviewShowsOnlyTheNewestRun(): void
     {
-        (new Filesystem())->dumpFile($this->deployLog, implode("\n", [
+        (new Filesystem())->dumpFile($this->deployLog, \implode("\n", [
             '>>>===', 'Mon 1 Jan', 'first deploy', '<<<===',
             '>>>===', 'Tue 2 Jan', 'second deploy, failed',
         ]));
@@ -62,7 +64,7 @@ class AdminPagesTest extends TestCase
         self::assertStringNotContainsString('first deploy', $crawler->filter('body')->text());
 
         // Runs without a readable date can't go in the calendar; they are listed below it.
-        self::assertSame(['Mon 1 Jan', 'Tue 2 Jan'], $crawler->filter('.kuku-deploy-undated a')->each(static fn ($node) => trim($node->text())));
+        self::assertSame(['Mon 1 Jan', 'Tue 2 Jan'], $crawler->filter('.kuku-deploy-undated a')->each(static fn ($node) => \trim($node->text())));
 
         $crawler = $client->request('GET', '/system/logview?run=0');
         self::assertStringContainsString('first deploy', $crawler->filter('.kuku-deploy-run pre')->text());
@@ -70,7 +72,7 @@ class AdminPagesTest extends TestCase
 
     public function testLogviewCalendar(): void
     {
-        (new Filesystem())->dumpFile($this->deployLog, implode("\n", [
+        (new Filesystem())->dumpFile($this->deployLog, \implode("\n", [
             '>>>===', 'Fri 16 Oct 2026 01:29:04 PM UTC',
             '**** Compiling assets ...', 'In AssetMapper.php: Fatal error',
             '>>>===', 'Wed 18 Nov 2026 08:11:59 PM UTC',
@@ -88,8 +90,8 @@ class AdminPagesTest extends TestCase
 
         // The calendar shows the month of the newest run, with its day marked and selected.
         $calendar = $crawler->filter('.kuku-deploy-calendar');
-        self::assertSame('November 2026', trim($calendar->filter('.card-header .fw-semibold')->text()));
-        self::assertSame(['18'], $calendar->filter('tbody a')->each(static fn ($node) => trim($node->text())));
+        self::assertSame('November 2026', \trim($calendar->filter('.card-header .fw-semibold')->text()));
+        self::assertSame(['18'], $calendar->filter('tbody a')->each(static fn ($node) => \trim($node->text())));
         self::assertSame('date', $calendar->filter('tbody a')->attr('aria-current'));
         self::assertStringContainsString('btn-success', (string) $calendar->filter('tbody a')->attr('class'));
         // The arrows change the month and keep the selected run.
@@ -101,12 +103,12 @@ class AdminPagesTest extends TestCase
         self::assertStringContainsString('Wednesday, 18 Nov 2026 · 20:11', $run->filter('.card-header')->text());
         self::assertStringContainsString('latest', $run->filter('.card-header')->text());
         self::assertStringContainsString('Executing db migrations', $run->text());
-        self::assertSame('[OK] Already at the latest version', trim($run->filter('pre .text-success')->text()));
+        self::assertSame('[OK] Already at the latest version', \trim($run->filter('pre .text-success')->text()));
 
         // October, and its unfinished run with the step it stopped in.
         $crawler = $client->request('GET', '/system/logview?run=0&month=2026-10');
         $calendar = $crawler->filter('.kuku-deploy-calendar');
-        self::assertSame('October 2026', trim($calendar->filter('.card-header .fw-semibold')->text()));
+        self::assertSame('October 2026', \trim($calendar->filter('.card-header .fw-semibold')->text()));
         self::assertStringContainsString('btn-danger', (string) $calendar->filter('tbody a')->attr('class'));
         $run = $crawler->filter('.kuku-deploy-run');
         self::assertStringNotContainsString('latest', $run->filter('.card-header')->text());
@@ -115,13 +117,13 @@ class AdminPagesTest extends TestCase
 
         // An unknown run or month falls back to the newest run and its month.
         $crawler = $client->request('GET', '/system/logview?run=99&month=nope');
-        self::assertSame('November 2026', trim($crawler->filter('.kuku-deploy-calendar .card-header .fw-semibold')->text()));
+        self::assertSame('November 2026', \trim($crawler->filter('.kuku-deploy-calendar .card-header .fw-semibold')->text()));
         self::assertStringContainsString('18 Nov 2026', $crawler->filter('.kuku-deploy-run .card-header')->text());
     }
 
     public function testLogviewShowsTheStateOfTheOtherRunsThatDay(): void
     {
-        (new Filesystem())->dumpFile($this->deployLog, implode("\n", [
+        (new Filesystem())->dumpFile($this->deployLog, \implode("\n", [
             '>>>===', 'Mon 23 Nov 2026 02:45:58 PM UTC', 'Script cache:clear returned with error code 1', '<<<===',
             '>>>===', 'Mon 23 Nov 2026 02:55:20 PM UTC', 'stopped',
             '>>>===', 'Mon 23 Nov 2026 03:04:17 PM UTC', ' [OK] done', '<<<===',
@@ -131,10 +133,10 @@ class AdminPagesTest extends TestCase
         $crawler = $client->request('GET', '/system/logview');
 
         $buttons = $crawler->filter('nav[aria-label="Runs on this day"] a');
-        self::assertSame(['14:45', '14:55', '15:04'], $buttons->each(static fn ($node) => trim($node->text())));
+        self::assertSame(['14:45', '14:55', '15:04'], $buttons->each(static fn ($node) => \trim($node->text())));
         self::assertSame(
             ['btn-outline-warning', 'btn-outline-danger', 'btn-success'],
-            $buttons->each(static fn ($node) => preg_replace('/^.*\b(btn-(?:outline-)?(?:success|warning|danger))\b.*$/', '$1', (string) $node->attr('class'))),
+            $buttons->each(static fn ($node) => \preg_replace('/^.*\b(btn-(?:outline-)?(?:success|warning|danger))\b.*$/', '$1', (string) $node->attr('class'))),
         );
         self::assertSame(['Finished with errors', 'Did not finish', 'Deployed'], $buttons->each(static fn ($node) => $node->attr('title')));
         self::assertSame('true', $buttons->last()->attr('aria-current'));
@@ -167,7 +169,7 @@ class AdminPagesTest extends TestCase
         // The test app has no Doctrine, so there is no database section.
         self::assertSame(
             ['Symfony', 'PHP', 'Server'],
-            $crawler->filter('.kuku-about-section .card-header')->each(static fn ($node) => trim($node->text())),
+            $crawler->filter('.kuku-about-section .card-header')->each(static fn ($node) => \trim($node->text())),
         );
         self::assertStringContainsString(Kernel::VERSION, $crawler->filter('.kuku-about-section')->first()->text());
         // The test kernel runs in "test" with debug on: both are flagged.
@@ -204,7 +206,7 @@ class AdminPagesTest extends TestCase
                 'php_version' => 'N/A',
                 'project_id' => null,
             ],
-            json_decode((string) $client->getResponse()->getContent(), true),
+            \json_decode((string) $client->getResponse()->getContent(), true),
         );
     }
 }

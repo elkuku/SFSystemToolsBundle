@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests\Service;
 
 use KuKu\SFSystemToolsBundle\Service\DeployLogParser;
 use KuKu\SFSystemToolsBundle\Service\SystemInfo;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpKernel\Kernel;
 
@@ -16,7 +17,7 @@ class SystemInfoTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->deployLog = sys_get_temp_dir().'/kuku_sf_system_tools_test/info-deploy.log';
+        $this->deployLog = \sys_get_temp_dir().'/kuku_sf_system_tools_test/info-deploy.log';
         (new Filesystem())->remove($this->deployLog);
     }
 
@@ -43,7 +44,7 @@ class SystemInfoTest extends TestCase
             public function getDatabasePlatform(): object
             {
                 if ($this->fails) {
-                    throw new RuntimeException('Connection refused');
+                    throw new \RuntimeException('Connection refused');
                 }
 
                 return $this->platform;
@@ -90,7 +91,7 @@ class SystemInfoTest extends TestCase
 
     public function testProjectIdFromCommittedFile(): void
     {
-        $dir = sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id';
+        $dir = \sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id';
         (new Filesystem())->dumpFile($dir.'/project_id', "elkuku/shop\n");
 
         $info = (new SystemInfo(projectDir: $dir))->getInfo();
@@ -119,7 +120,7 @@ class SystemInfoTest extends TestCase
     #[DataProvider('invalidProjectIds')]
     public function testInvalidProjectIdRejectedNotGuessed(?string $contents): void
     {
-        $dir = sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id-invalid';
+        $dir = \sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id-invalid';
         (new Filesystem())->dumpFile($dir.'/project_id', $contents ?? '');
 
         $info = (new SystemInfo(projectDir: $dir))->getInfo();
@@ -130,7 +131,7 @@ class SystemInfoTest extends TestCase
 
     public function testMissingProjectIdFileIsNull(): void
     {
-        $dir = sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id-missing';
+        $dir = \sys_get_temp_dir().'/kuku_sf_system_tools_test/project-id-missing';
         (new Filesystem())->mkdir($dir);
 
         $info = (new SystemInfo(projectDir: $dir))->getInfo();
@@ -161,7 +162,7 @@ class SystemInfoTest extends TestCase
 
     public function testTheLastDeploy(): void
     {
-        (new Filesystem())->dumpFile($this->deployLog, implode("\n", [
+        (new Filesystem())->dumpFile($this->deployLog, \implode("\n", [
             '>>>===', 'Wed 18 Nov 2026 08:11:59 PM UTC', 'OK', '<<<===',
             '>>>===', 'Mon 23 Nov 2026 03:04:17 PM UTC', 'Script cache:clear returned with error code 1', '<<<===',
         ]));

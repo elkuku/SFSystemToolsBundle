@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests\App;
 
 use KuKu\SFSystemToolsBundle\KuKuSFSystemToolsBundle;
@@ -39,12 +41,12 @@ class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return sys_get_temp_dir().'/kuku_sf_system_tools_test/'.md5($this->deployLog).'/cache';
+        return \sys_get_temp_dir().'/kuku_sf_system_tools_test/'.\md5($this->deployLog).'/cache';
     }
 
     public function getLogDir(): string
     {
-        return sys_get_temp_dir().'/kuku_sf_system_tools_test/log';
+        return \sys_get_temp_dir().'/kuku_sf_system_tools_test/log';
     }
 
     protected function configureContainer(ContainerConfigurator $container): void

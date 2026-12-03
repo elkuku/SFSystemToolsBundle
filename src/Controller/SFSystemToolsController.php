@@ -9,7 +9,9 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 
 class SFSystemToolsController
 {
-    public function __construct(private readonly SystemInfo $systemInfo) {}
+    public function __construct(private readonly SystemInfo $systemInfo)
+    {
+    }
 
     public function __invoke(): JsonResponse
     {

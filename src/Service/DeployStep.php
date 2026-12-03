@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Service;
 
 /**
@@ -38,7 +40,7 @@ final readonly class DeployStep
      */
     public function styledLines(): array
     {
-        return array_map(
+        return \array_map(
             static fn (string $line): array => ['text' => $line, 'class' => DeployRun::lineClass($line)],
             $this->lines,
         );

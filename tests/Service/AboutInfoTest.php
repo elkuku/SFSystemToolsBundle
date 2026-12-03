@@ -1,12 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests\Service;
 
-use PHPUnit\Framework\Attributes\DataProvider;
-use DateTimeImmutable;
 use KuKu\SFSystemToolsBundle\Service\AboutInfo;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -18,7 +18,7 @@ class AboutInfoTest extends TestCase
         $kernel = $this->createStub(KernelInterface::class);
         $kernel->method('getEnvironment')->willReturn($env);
         $kernel->method('isDebug')->willReturn($debug);
-        $kernel->method('getProjectDir')->willReturn(sys_get_temp_dir());
+        $kernel->method('getProjectDir')->willReturn(\sys_get_temp_dir());
 
         return $kernel;
     }
@@ -36,13 +36,13 @@ class AboutInfoTest extends TestCase
             /** @return array<string, mixed> */
             public function getParams(): array
             {
-                return array_filter(['driver' => 'pdo_mysql', 'charset' => 'utf8mb4', 'serverVersion' => $this->configured]);
+                return \array_filter(['driver' => 'pdo_mysql', 'charset' => 'utf8mb4', 'serverVersion' => $this->configured]);
             }
 
             public function getDatabasePlatform(): object
             {
                 if ($this->fails) {
-                    throw new RuntimeException('Connection refused');
+                    throw new \RuntimeException('Connection refused');
                 }
 
                 return new \ArrayObject();
@@ -69,7 +69,7 @@ class AboutInfoTest extends TestCase
     {
         foreach ($sections as $section) {
             if ($section['title'] === $title) {
-                return array_column($section['rows'], null, 0);
+                return \array_column($section['rows'], null, 0);
             }
         }
 
@@ -80,7 +80,7 @@ class AboutInfoTest extends TestCase
     {
         $sections = (new AboutInfo($this->kernel()))->sections();
 
-        self::assertSame(['Symfony', 'PHP', 'Server'], array_column($sections, 'title'));
+        self::assertSame(['Symfony', 'PHP', 'Server'], \array_column($sections, 'title'));
         self::assertSame(Kernel::VERSION, $this->rows($sections, 'Symfony')['Version'][1]);
         self::assertSame(\PHP_VERSION, $this->rows($sections, 'PHP')['Version'][1]);
     }
@@ -146,7 +146,7 @@ class AboutInfoTest extends TestCase
     public function testLifecycleStates(): void
     {
         $info = new AboutInfo($this->kernel());
-        $end = DateTimeImmutable::createFromFormat('!m/Y', Kernel::END_OF_MAINTENANCE);
+        $end = \DateTimeImmutable::createFromFormat('!m/Y', Kernel::END_OF_MAINTENANCE);
         self::assertNotFalse($end);
 
         $state = fn (string $when): ?string => $this->rows($info->sections(null, $end->modify($when)), 'Symfony')['Maintained until'][2];
@@ -173,7 +173,7 @@ class AboutInfoTest extends TestCase
         $request = Request::create('/system/about', server: ['SERVER_SOFTWARE' => 'nginx/1.26']);
         $rows = $this->rows((new AboutInfo($this->kernel()))->sections($request), 'Server');
 
-        self::assertSame((string) gethostname(), $rows['Host'][1]);
+        self::assertSame((string) \gethostname(), $rows['Host'][1]);
         self::assertSame('nginx/1.26', $rows['Web server'][1]);
         self::assertArrayHasKey('Free disk space', $rows);
     }

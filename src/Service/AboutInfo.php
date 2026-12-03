@@ -1,12 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Service;
 
-use DateTimeImmutable;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\HttpKernel\KernelInterface;
-use Throwable;
 
 /**
  * Collects the facts shown on the About page, grouped in sections.
@@ -26,9 +26,9 @@ class AboutInfo
     /**
      * @return list<array{title: string, rows: list<array{0: string, 1: string, 2: ?string}>}>
      */
-    public function sections(?Request $request = null, ?DateTimeImmutable $now = null): array
+    public function sections(?Request $request = null, ?\DateTimeImmutable $now = null): array
     {
-        $now ??= new DateTimeImmutable();
+        $now ??= new \DateTimeImmutable();
 
         $sections = [
             ['title' => 'Symfony', 'rows' => $this->symfony($now)],
@@ -47,7 +47,7 @@ class AboutInfo
     /**
      * @return list<array{0: string, 1: string, 2: ?string}>
      */
-    private function symfony(DateTimeImmutable $now): array
+    private function symfony(\DateTimeImmutable $now): array
     {
         return [
             ['Version', Kernel::VERSION, null],
@@ -65,7 +65,7 @@ class AboutInfo
     private function php(): array
     {
         // Hosts like Plesk put opcache_get_status() into disable_functions; then the settings tell.
-        $status = \function_exists('opcache_get_status') ? @opcache_get_status(false) : false;
+        $status = \function_exists('opcache_get_status') ? @\opcache_get_status(false) : false;
         $opcache = self::opcacheEnabled(
             \is_array($status) ? $status : null,
             \extension_loaded('Zend OPcache'),
@@ -80,7 +80,7 @@ class AboutInfo
             ['Memory limit', (string) \ini_get('memory_limit'), null],
             ['Max execution time', \ini_get('max_execution_time').' s', null],
             ['Upload max size', (string) \ini_get('upload_max_filesize'), null],
-            ['Time zone', date_default_timezone_get(), null],
+            ['Time zone', \date_default_timezone_get(), null],
             ['OPcache', $opcache ? 'enabled' : 'disabled', $opcache ? 'ok' : null],
             ['intl', \extension_loaded('intl') ? 'ICU '.(\defined('INTL_ICU_VERSION') ? \INTL_ICU_VERSION : '?') : 'not loaded', null],
             ['Xdebug', \extension_loaded('xdebug') ? 'loaded' : 'not loaded', \extension_loaded('xdebug') ? 'warning' : null],
@@ -94,14 +94,14 @@ class AboutInfo
     {
         $connection = $this->connection;
         /** @var array<string, mixed> $params */
-        $params = method_exists($connection, 'getParams') ? $connection->getParams() : [];
+        $params = \method_exists($connection, 'getParams') ? $connection->getParams() : [];
 
         $rows = [];
 
         try {
             $platform = $connection->getDatabasePlatform();
             $rows[] = ['Platform', (new \ReflectionClass($platform))->getShortName(), null];
-        } catch (Throwable $throwable) {
+        } catch (\Throwable $throwable) {
             return [['Connection', 'failed: '.$throwable->getMessage(), 'danger']];
         }
 
@@ -109,7 +109,7 @@ class AboutInfo
         try {
             $actual = (string) $connection->getServerVersion();
             $rows[] = ['Server version', $actual, null];
-        } catch (Throwable $throwable) {
+        } catch (\Throwable $throwable) {
             $rows[] = ['Server version', 'unknown: '.$throwable->getMessage(), 'danger'];
         }
 
@@ -138,13 +138,13 @@ class AboutInfo
     private function server(?Request $request): array
     {
         $dir = $this->kernel->getProjectDir();
-        $free = @disk_free_space($dir);
-        $total = @disk_total_space($dir);
-        $load = \function_exists('sys_getloadavg') ? sys_getloadavg() : false;
+        $free = @\disk_free_space($dir);
+        $total = @\disk_total_space($dir);
+        $load = \function_exists('sys_getloadavg') ? \sys_getloadavg() : false;
 
         $rows = [
-            ['Host', (string) gethostname(), null],
-            ['OS', php_uname('s').' '.php_uname('r'), null],
+            ['Host', (string) \gethostname(), null],
+            ['OS', \php_uname('s').' '.\php_uname('r'), null],
         ];
 
         if ($request instanceof Request && \is_string($software = $request->server->get('SERVER_SOFTWARE')) && '' !== $software) {
@@ -155,13 +155,13 @@ class AboutInfo
             $share = $free / $total;
             $rows[] = [
                 'Free disk space',
-                self::bytes($free).' of '.self::bytes($total).' ('.round($share * 100).' %)',
+                self::bytes($free).' of '.self::bytes($total).' ('.\round($share * 100).' %)',
                 $share < 0.1 ? 'danger' : ($share < 0.2 ? 'warning' : 'ok'),
             ];
         }
 
         if (\is_array($load)) {
-            $rows[] = ['Load (1 / 5 / 15 min)', implode(' / ', array_map(static fn (float $l): string => number_format($l, 2), $load)), null];
+            $rows[] = ['Load (1 / 5 / 15 min)', \implode(' / ', \array_map(static fn (float $l): string => \number_format($l, 2), $load)), null];
         }
 
         return $rows;
@@ -170,9 +170,9 @@ class AboutInfo
     /**
      * "ok" before the month of the date (m/Y), "warning" in its last 6 months, "danger" after it.
      */
-    private function lifecycleState(string $monthYear, DateTimeImmutable $now): ?string
+    private function lifecycleState(string $monthYear, \DateTimeImmutable $now): ?string
     {
-        $date = DateTimeImmutable::createFromFormat('!m/Y', $monthYear);
+        $date = \DateTimeImmutable::createFromFormat('!m/Y', $monthYear);
         if (false === $date) {
             return null;
         }
@@ -192,8 +192,8 @@ class AboutInfo
      */
     private function sameVersion(string $configured, string $actual): bool
     {
-        $parts = static fn (string $v): array => preg_match('/^(?:5\.5\.5-)?(\d+)(?:\.(\d+))?/', $v, $m) ? array_slice($m, 1) : [];
-        $mariaDb = static fn (string $v): bool => false !== stripos($v, 'mariadb');
+        $parts = static fn (string $v): array => \preg_match('/^(?:5\.5\.5-)?(\d+)(?:\.(\d+))?/', $v, $m) ? \array_slice($m, 1) : [];
+        $mariaDb = static fn (string $v): bool => false !== \stripos($v, 'mariadb');
 
         $wanted = $parts($configured);
         $running = $parts($actual);
@@ -216,7 +216,7 @@ class AboutInfo
             return (bool) ($status['opcache_enabled'] ?? false);
         }
 
-        $on = static fn (string $value): bool => filter_var($value, \FILTER_VALIDATE_BOOLEAN);
+        $on = static fn (string $value): bool => \filter_var($value, \FILTER_VALIDATE_BOOLEAN);
 
         return $loaded && $on($enable) && ('cli' !== $sapi || $on($enableCli));
     }
@@ -225,7 +225,7 @@ class AboutInfo
     {
         foreach (['B', 'KB', 'MB', 'GB', 'TB'] as $unit) {
             if ($bytes < 1024 || 'TB' === $unit) {
-                return round($bytes, 'B' === $unit ? 0 : 1).' '.$unit;
+                return \round($bytes, 'B' === $unit ? 0 : 1).' '.$unit;
             }
             $bytes /= 1024;
         }

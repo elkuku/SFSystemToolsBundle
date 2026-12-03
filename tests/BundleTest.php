@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle\Tests;
 
 use KuKu\SFSystemToolsBundle\KuKuSFSystemToolsBundle;
@@ -16,7 +18,7 @@ class BundleTest extends TestCase
 
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
-        $container->setParameter('kernel.build_dir', sys_get_temp_dir());
+        $container->setParameter('kernel.build_dir', \sys_get_temp_dir());
 
         $extension->load([[]], $container);
 

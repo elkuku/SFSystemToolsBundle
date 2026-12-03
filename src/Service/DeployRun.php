@@ -1,10 +1,8 @@
 <?php
 
-namespace KuKu\SFSystemToolsBundle\Service;
+declare(strict_types=1);
 
-use DateTimeImmutable;
-use DateTimeInterface;
-use Exception;
+namespace KuKu\SFSystemToolsBundle\Service;
 
 /**
  * One run of bin/deploy in the deploy log.
@@ -43,27 +41,27 @@ final readonly class DeployRun
     /**
      * The start of the run, or null if the date line can't be read.
      */
-    public function startedAtDate(): ?DateTimeImmutable
+    public function startedAtDate(): ?\DateTimeImmutable
     {
         if (null === $this->startedAt) {
             return null;
         }
 
         foreach (self::DATE_FORMATS as $format) {
-            $date = DateTimeImmutable::createFromFormat($format, $this->startedAt);
+            $date = \DateTimeImmutable::createFromFormat($format, $this->startedAt);
             if (false !== $date) {
                 return $date;
             }
         }
 
         // Only accept free-form dates with a year and a time, "Mon 1 Jan" is no date.
-        if (!preg_match('/\d{4}/', $this->startedAt) || !preg_match('/\d{1,2}:\d{2}/', $this->startedAt)) {
+        if (!\preg_match('/\d{4}/', $this->startedAt) || !\preg_match('/\d{1,2}:\d{2}/', $this->startedAt)) {
             return null;
         }
 
         try {
-            return new DateTimeImmutable($this->startedAt);
-        } catch (Exception) {
+            return new \DateTimeImmutable($this->startedAt);
+        } catch (\Exception) {
             return null;
         }
     }
@@ -71,7 +69,7 @@ final readonly class DeployRun
     /**
      * How long ago the run started, e.g. "3 hours ago", or null without a date.
      */
-    public function startedAgo(DateTimeInterface $now): ?string
+    public function startedAgo(\DateTimeInterface $now): ?string
     {
         $date = $this->startedAtDate();
         if (!$date instanceof \DateTimeImmutable) {
@@ -81,7 +79,7 @@ final readonly class DeployRun
         $seconds = $now->getTimestamp() - $date->getTimestamp();
 
         foreach ([['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]] as [$unit, $size]) {
-            $count = intdiv($seconds, $size);
+            $count = \intdiv($seconds, $size);
             if ($count >= 1) {
                 return $count.' '.$unit.(1 === $count ? '' : 's').' ago';
             }
@@ -92,7 +90,7 @@ final readonly class DeployRun
 
     public function hasErrors(): bool
     {
-        foreach (explode("\n", $this->output) as $line) {
+        foreach (\explode("\n", $this->output) as $line) {
             if (self::isErrorLine($line)) {
                 return true;
             }
@@ -129,12 +127,12 @@ final readonly class DeployRun
         $title = null;
         $lines = [];
 
-        foreach ('' === $this->output ? [] : explode("\n", $this->output) as $line) {
-            if (str_starts_with($line, '****')) {
+        foreach ('' === $this->output ? [] : \explode("\n", $this->output) as $line) {
+            if (\str_starts_with($line, '****')) {
                 if (null !== $title || [] !== $lines) {
                     $steps[] = [$title, $lines];
                 }
-                $title = trim($line, " *.\t");
+                $title = \trim($line, " *.\t");
                 $title = '' === $title ? null : $title;
                 $lines = [];
                 continue;
@@ -165,10 +163,10 @@ final readonly class DeployRun
             // Warnings that mention "error" or "failed" but don't break a deploy: PHP deprecations
             // (also behind a composer progress bar, as "User Deprecated" and as Monolog JSON lines
             // of the deprecation channel), and dist downloads that composer retries from source.
-            1 === preg_match('/Deprecation Notice|(PHP|User) Deprecated|"channel":"deprecation"|Failed to download .+ from dist/i', $line) => 'text-warning',
-            1 === preg_match(self::ERROR_PATTERN, $line), str_contains($line, '[KO]') => self::CLASS_ERROR,
-            str_contains($line, '[OK]'), str_starts_with($line, 'Successfully') => 'text-success',
-            str_starts_with(ltrim($line), '//'), str_starts_with($line, 'Warning') => 'text-body-tertiary',
+            1 === \preg_match('/Deprecation Notice|(PHP|User) Deprecated|"channel":"deprecation"|Failed to download .+ from dist/i', $line) => 'text-warning',
+            1 === \preg_match(self::ERROR_PATTERN, $line), \str_contains($line, '[KO]') => self::CLASS_ERROR,
+            \str_contains($line, '[OK]'), \str_starts_with($line, 'Successfully') => 'text-success',
+            \str_starts_with(\ltrim($line), '//'), \str_starts_with($line, 'Warning') => 'text-body-tertiary',
             default => '',
         };
     }
