@@ -39,7 +39,8 @@
         "phpstan/phpstan": "^2",
         "phpstan/phpstan-phpunit": "^2",
         "phpstan/phpstan-symfony": "^2",
-        "tomasvotruba/cognitive-complexity": "^1.3"
+        "tomasvotruba/cognitive-complexity": "^1.3",
+        "php-cs-fixer/shim": "^3"
     },
     "suggest": {
         "symfony/twig-bundle": "For the About and deploy log pages",
@@ -51,7 +52,10 @@
         "phpstan": "phpstan analyse --memory-limit=1G",
         "rector": "rector process --dry-run",
         "rector:fix": "rector process",
+        "cs": "php-cs-fixer check --diff",
+        "cs:fix": "php-cs-fixer fix",
         "ci": [
+            "@cs",
             "@rector",
             "@phpstan",
             "@test"

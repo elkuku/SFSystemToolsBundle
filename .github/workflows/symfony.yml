@@ -41,6 +41,8 @@ jobs:
       run: |
         mkdir -p data
         touch data/database.sqlite
+    - name: PHP CS Fixer
+      run: vendor/bin/php-cs-fixer check --diff --show-progress=none
     - name: Rector
       run: vendor/bin/rector process --dry-run --no-progress-bar
     - name: PHPStan
