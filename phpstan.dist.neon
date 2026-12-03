@@ -1,0 +1,14 @@
+includes:
+	- phpstan-baseline.neon
+	- vendor/phpstan/phpstan-phpunit/extension.neon
+	- vendor/phpstan/phpstan-phpunit/rules.neon
+	- vendor/phpstan/phpstan-symfony/extension.neon
+	- vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+parameters:
+	level: max
+	paths:
+		- src/
+		- tests/
+	cognitive_complexity:
+		class: 50
+		function: 8
