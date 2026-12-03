@@ -2,6 +2,7 @@
 
 namespace KuKu\SFSystemToolsBundle\Tests\Controller;
 
+use Symfony\Component\HttpKernel\Kernel;
 use KuKu\SFSystemToolsBundle\Tests\App\TestKernel;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -11,6 +12,7 @@ use Symfony\Component\Security\Core\User\InMemoryUser;
 class AdminPagesTest extends TestCase
 {
     private string $deployLog;
+
     private ?TestKernel $kernel = null;
 
     protected function setUp(): void
@@ -29,6 +31,7 @@ class AdminPagesTest extends TestCase
     {
         $this->kernel = new TestKernel($this->deployLog);
         $this->kernel->boot();
+
         $client = new KernelBrowser($this->kernel);
 
         if (null !== $role) {
@@ -166,7 +169,7 @@ class AdminPagesTest extends TestCase
             ['Symfony', 'PHP', 'Server'],
             $crawler->filter('.kuku-about-section .card-header')->each(static fn ($node) => trim($node->text())),
         );
-        self::assertStringContainsString(\Symfony\Component\HttpKernel\Kernel::VERSION, $crawler->filter('.kuku-about-section')->first()->text());
+        self::assertStringContainsString(Kernel::VERSION, $crawler->filter('.kuku-about-section')->first()->text());
         // The test kernel runs in "test" with debug on: both are flagged.
         $warnings = $crawler->filter('.kuku-about-section')->first()->filter('.badge.text-bg-warning')->each(static fn ($node) => $node->text());
         self::assertContains('test', $warnings);
@@ -197,7 +200,7 @@ class AdminPagesTest extends TestCase
         self::assertSame(200, $client->getResponse()->getStatusCode());
         self::assertSame(
             [
-                'sf_version' => \Symfony\Component\HttpKernel\Kernel::VERSION,
+                'sf_version' => Kernel::VERSION,
                 'php_version' => 'N/A',
                 'project_id' => null,
             ],

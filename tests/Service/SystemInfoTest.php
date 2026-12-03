@@ -36,7 +36,7 @@ class SystemInfoTest extends TestCase
         $platform = new $platformClass();
 
         return new class($platform, $version, $fails) {
-            public function __construct(private object $platform, private string $version, private bool $fails)
+            public function __construct(private readonly object $platform, private readonly string $version, private readonly bool $fails)
             {
             }
 

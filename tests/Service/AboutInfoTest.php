@@ -2,6 +2,7 @@
 
 namespace KuKu\SFSystemToolsBundle\Tests\Service;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use DateTimeImmutable;
 use KuKu\SFSystemToolsBundle\Service\AboutInfo;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +29,7 @@ class AboutInfoTest extends TestCase
     private function connection(string $serverVersion, ?string $configured, bool $fails = false): object
     {
         return new class($serverVersion, $configured, $fails) {
-            public function __construct(private string $version, private ?string $configured, private bool $fails)
+            public function __construct(private readonly string $version, private readonly ?string $configured, private readonly bool $fails)
             {
             }
 
@@ -124,7 +125,7 @@ class AboutInfoTest extends TestCase
         yield 'MariaDB, other minor' => ['12.3.4-MariaDB', '12.2.1-MariaDB', 'warning'];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('serverVersions')]
+    #[DataProvider('serverVersions')]
     public function testComparesTheConfiguredServerVersion(string $configured, string $actual, string $state): void
     {
         $info = new AboutInfo($this->kernel(), $this->connection($actual, $configured));

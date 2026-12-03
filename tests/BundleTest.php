@@ -17,6 +17,7 @@ class BundleTest extends TestCase
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
         $container->setParameter('kernel.build_dir', sys_get_temp_dir());
+
         $extension->load([[]], $container);
 
         self::assertTrue($container->hasDefinition('kuku_sf_system_tools.system_info_controller'));

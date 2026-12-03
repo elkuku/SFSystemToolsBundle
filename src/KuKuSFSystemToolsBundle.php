@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace KuKu\SFSystemToolsBundle;
 
 use KuKu\SFSystemToolsBundle\Controller\AboutController;

@@ -131,7 +131,7 @@ readonly class SystemInfo
      */
     private function lastDeploy(): ?array
     {
-        if (null === $this->deployLogParser || null === $this->deployLog || !is_file($this->deployLog)) {
+        if (!$this->deployLogParser instanceof DeployLogParser || null === $this->deployLog || !is_file($this->deployLog)) {
             return null;
         }
 

@@ -12,6 +12,7 @@ namespace KuKu\SFSystemToolsBundle\Service;
 class DeployLogParser
 {
     private const START = '>>>===';
+
     private const END = '<<<===';
 
     /**

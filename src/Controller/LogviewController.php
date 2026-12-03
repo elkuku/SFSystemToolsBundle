@@ -83,7 +83,7 @@ class LogviewController
             'failed_count' => \count(array_filter($runs, static fn (DeployRun $r): bool => DeployRun::STATUS_OK !== $r->status())),
             'latest_ago' => null === $latest ? null : $runs[$latest]->startedAgo($now),
             'calendar' => (new DeployCalendar())->build($runs, $month, $selected),
-            'undated' => array_filter($runs, static fn (DeployRun $r): bool => null === $r->startedAtDate()),
+            'undated' => array_filter($runs, static fn (DeployRun $r): bool => !$r->startedAtDate() instanceof \DateTimeImmutable),
             'selected' => $selected,
             'is_latest' => null !== $selected && $selected === $latest,
             'run' => $run,

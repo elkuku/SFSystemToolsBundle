@@ -101,16 +101,16 @@ class AboutInfo
         try {
             $platform = $connection->getDatabasePlatform();
             $rows[] = ['Platform', (new \ReflectionClass($platform))->getShortName(), null];
-        } catch (Throwable $e) {
-            return [['Connection', 'failed: '.$e->getMessage(), 'danger']];
+        } catch (Throwable $throwable) {
+            return [['Connection', 'failed: '.$throwable->getMessage(), 'danger']];
         }
 
         $actual = null;
         try {
             $actual = (string) $connection->getServerVersion();
             $rows[] = ['Server version', $actual, null];
-        } catch (Throwable $e) {
-            $rows[] = ['Server version', 'unknown: '.$e->getMessage(), 'danger'];
+        } catch (Throwable $throwable) {
+            $rows[] = ['Server version', 'unknown: '.$throwable->getMessage(), 'danger'];
         }
 
         $configured = $params['serverVersion'] ?? $params['primary']['serverVersion'] ?? null;
@@ -147,7 +147,7 @@ class AboutInfo
             ['OS', php_uname('s').' '.php_uname('r'), null],
         ];
 
-        if (null !== $request && \is_string($software = $request->server->get('SERVER_SOFTWARE')) && '' !== $software) {
+        if ($request instanceof Request && \is_string($software = $request->server->get('SERVER_SOFTWARE')) && '' !== $software) {
             $rows[] = ['Web server', $software, null];
         }
 

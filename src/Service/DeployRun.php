@@ -12,7 +12,9 @@ use Exception;
 final readonly class DeployRun
 {
     public const STATUS_OK = 'ok';
+
     public const STATUS_ERRORS = 'errors';
+
     public const STATUS_UNFINISHED = 'unfinished';
 
     /** Formats the "date" command writes, depending on the server's locale. */
@@ -72,7 +74,7 @@ final readonly class DeployRun
     public function startedAgo(DateTimeInterface $now): ?string
     {
         $date = $this->startedAtDate();
-        if (null === $date) {
+        if (!$date instanceof \DateTimeImmutable) {
             return null;
         }
 
