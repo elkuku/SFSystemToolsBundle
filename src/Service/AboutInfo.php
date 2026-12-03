@@ -36,7 +36,7 @@ class AboutInfo
         ];
 
         if (null !== $this->connection) {
-            $sections[] = ['title' => 'Database', 'rows' => $this->database()];
+            $sections[] = ['title' => 'Database', 'rows' => $this->database(new DatabaseConnection($this->connection))];
         }
 
         $sections[] = ['title' => 'Server', 'rows' => $this->server($request)];
@@ -64,15 +64,7 @@ class AboutInfo
      */
     private function php(): array
     {
-        // Hosts like Plesk put opcache_get_status() into disable_functions; then the settings tell.
-        $status = \function_exists('opcache_get_status') ? @\opcache_get_status(false) : false;
-        $opcache = self::opcacheEnabled(
-            \is_array($status) ? $status : null,
-            \extension_loaded('Zend OPcache'),
-            (string) \ini_get('opcache.enable'),
-            (string) \ini_get('opcache.enable_cli'),
-            \PHP_SAPI,
-        );
+        $opcache = $this->opcache();
 
         return [
             ['Version', \PHP_VERSION, null],
@@ -90,43 +82,33 @@ class AboutInfo
     /**
      * @return list<array{0: string, 1: string, 2: ?string}>
      */
-    private function database(): array
+    private function database(DatabaseConnection $connection): array
     {
-        $connection = $this->connection;
-        /** @var array<string, mixed> $params */
-        $params = \method_exists($connection, 'getParams') ? $connection->getParams() : [];
-
-        $rows = [];
-
         try {
-            $platform = $connection->getDatabasePlatform();
-            $rows[] = ['Platform', (new \ReflectionClass($platform))->getShortName(), null];
+            $rows = [['Platform', $connection->platformName(), null]];
         } catch (\Throwable $throwable) {
             return [['Connection', 'failed: '.$throwable->getMessage(), 'danger']];
         }
 
         $actual = null;
         try {
-            $actual = (string) $connection->getServerVersion();
+            $actual = $connection->serverVersion();
             $rows[] = ['Server version', $actual, null];
         } catch (\Throwable $throwable) {
             $rows[] = ['Server version', 'unknown: '.$throwable->getMessage(), 'danger'];
         }
 
-        $configured = $params['serverVersion'] ?? $params['primary']['serverVersion'] ?? null;
-        if (\is_string($configured) && '' !== $configured) {
-            $matches = null === $actual || $this->sameVersion($configured, $actual);
-            $rows[] = [
-                'Configured serverVersion',
-                $configured.($matches ? '' : ' (the server runs '.$actual.')'),
-                $matches ? 'ok' : 'warning',
-            ];
+        $configured = $connection->configuredServerVersion();
+        if (null !== $configured) {
+            $rows[] = $this->configuredVersionRow($configured, $actual);
         }
 
-        $rows[] = ['Database', (string) ($connection->getDatabase() ?? '?'), null];
-        $rows[] = ['Driver', (string) ($params['driver'] ?? $params['driverClass'] ?? '?'), null];
-        if (isset($params['charset']) && \is_string($params['charset'])) {
-            $rows[] = ['Charset', $params['charset'], null];
+        $rows[] = ['Database', $connection->databaseName() ?? '?', null];
+        $rows[] = ['Driver', $connection->driver() ?? '?', null];
+
+        $charset = $connection->charset();
+        if (null !== $charset) {
+            $rows[] = ['Charset', $charset, null];
         }
 
         return $rows;
@@ -137,11 +119,6 @@ class AboutInfo
      */
     private function server(?Request $request): array
     {
-        $dir = $this->kernel->getProjectDir();
-        $free = @\disk_free_space($dir);
-        $total = @\disk_total_space($dir);
-        $load = \function_exists('sys_getloadavg') ? \sys_getloadavg() : false;
-
         $rows = [
             ['Host', (string) \gethostname(), null],
             ['OS', \php_uname('s').' '.\php_uname('r'), null],
@@ -151,20 +128,66 @@ class AboutInfo
             $rows[] = ['Web server', $software, null];
         }
 
-        if (false !== $free && false !== $total && $total > 0) {
-            $share = $free / $total;
-            $rows[] = [
-                'Free disk space',
-                self::bytes($free).' of '.self::bytes($total).' ('.\round($share * 100).' %)',
-                $share < 0.1 ? 'danger' : ($share < 0.2 ? 'warning' : 'ok'),
-            ];
+        $disk = $this->diskRow();
+        if (null !== $disk) {
+            $rows[] = $disk;
         }
 
+        $load = \function_exists('sys_getloadavg') ? \sys_getloadavg() : false;
         if (\is_array($load)) {
             $rows[] = ['Load (1 / 5 / 15 min)', \implode(' / ', \array_map(static fn (float $l): string => \number_format($l, 2), $load)), null];
         }
 
         return $rows;
+    }
+
+    /**
+     * @return ?array{0: string, 1: string, 2: ?string}
+     */
+    private function diskRow(): ?array
+    {
+        $dir = $this->kernel->getProjectDir();
+        $free = @\disk_free_space($dir);
+        $total = @\disk_total_space($dir);
+        if (false === $free || false === $total || $total <= 0) {
+            return null;
+        }
+
+        $share = $free / $total;
+
+        return [
+            'Free disk space',
+            self::bytes($free).' of '.self::bytes($total).' ('.\round($share * 100).' %)',
+            $share < 0.1 ? 'danger' : ($share < 0.2 ? 'warning' : 'ok'),
+        ];
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: ?string}
+     */
+    private function configuredVersionRow(string $configured, ?string $actual): array
+    {
+        $matches = null === $actual || $this->sameVersion($configured, $actual);
+
+        return [
+            'Configured serverVersion',
+            $configured.($matches ? '' : ' (the server runs '.$actual.')'),
+            $matches ? 'ok' : 'warning',
+        ];
+    }
+
+    private function opcache(): bool
+    {
+        // Hosts like Plesk put opcache_get_status() into disable_functions; then the settings tell.
+        $status = \function_exists('opcache_get_status') ? @\opcache_get_status(false) : false;
+
+        return self::opcacheEnabled(
+            \is_array($status) ? $status : null,
+            \extension_loaded('Zend OPcache'),
+            (string) \ini_get('opcache.enable'),
+            (string) \ini_get('opcache.enable_cli'),
+            \PHP_SAPI,
+        );
     }
 
     /**
@@ -208,7 +231,7 @@ class AboutInfo
      * Whether OPcache caches this process: from opcache_get_status() if PHP allows calling it,
      * otherwise from the extension and its opcache.enable (or opcache.enable_cli) setting.
      *
-     * @param ?array<string, mixed> $status what opcache_get_status() returned, null if it can't be called
+     * @param ?array<mixed> $status what opcache_get_status() returned, null if it can't be called
      */
     public static function opcacheEnabled(?array $status, bool $loaded, string $enable, string $enableCli, string $sapi): bool
     {

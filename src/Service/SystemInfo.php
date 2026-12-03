@@ -105,8 +105,10 @@ readonly class SystemInfo
             return [null, null];
         }
 
+        $connection = new DatabaseConnection($this->connection);
+
         try {
-            $class = \strtolower((new \ReflectionClass($this->connection->getDatabasePlatform()))->getShortName());
+            $class = \strtolower($connection->platformName());
             $platform = match (true) {
                 \str_contains($class, 'mariadb') => 'mariadb',
                 \str_contains($class, 'mysql') => 'mysql',
@@ -117,7 +119,7 @@ readonly class SystemInfo
                 default => \preg_replace('/\d*platform$/', '', $class),
             };
 
-            return [$platform, (string) $this->connection->getServerVersion()];
+            return [$platform, $connection->serverVersion()];
         } catch (\Throwable) {
             return [null, null];
         }

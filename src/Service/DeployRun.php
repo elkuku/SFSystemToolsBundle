@@ -123,26 +123,7 @@ final readonly class DeployRun
      */
     public function steps(): array
     {
-        $steps = [];
-        $title = null;
-        $lines = [];
-
-        foreach ('' === $this->output ? [] : \explode("\n", $this->output) as $line) {
-            if (\str_starts_with($line, '****')) {
-                if (null !== $title || [] !== $lines) {
-                    $steps[] = [$title, $lines];
-                }
-                $title = \trim($line, " *.\t");
-                $title = '' === $title ? null : $title;
-                $lines = [];
-                continue;
-            }
-            $lines[] = $line;
-        }
-
-        if (null !== $title || [] !== $lines) {
-            $steps[] = [$title, $lines];
-        }
+        $steps = $this->splitSteps();
 
         $last = \count($steps) - 1;
         $result = [];
@@ -152,6 +133,52 @@ final readonly class DeployRun
         }
 
         return $result;
+    }
+
+    /**
+     * The titles and lines of the steps; a step without a title and lines is left out.
+     *
+     * @return list<array{?string, list<string>}>
+     */
+    private function splitSteps(): array
+    {
+        // The output before the first "****" line comes first.
+        $titles = [null];
+        $lines = [[]];
+        $current = 0;
+
+        foreach ($this->outputLines() as $line) {
+            if (\str_starts_with($line, '****')) {
+                $titles[++$current] = $this->stepTitle($line);
+                $lines[$current] = [];
+                continue;
+            }
+            $lines[$current][] = $line;
+        }
+
+        $steps = [];
+        foreach ($titles as $i => $title) {
+            if (null !== $title || [] !== $lines[$i]) {
+                $steps[] = [$title, $lines[$i]];
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function outputLines(): array
+    {
+        return '' === $this->output ? [] : \explode("\n", $this->output);
+    }
+
+    private function stepTitle(string $line): ?string
+    {
+        $title = \trim($line, " *.\t");
+
+        return '' === $title ? null : $title;
     }
 
     /**

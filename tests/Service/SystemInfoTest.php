@@ -28,8 +28,7 @@ class SystemInfoTest extends TestCase
 
     /**
      * A stand-in for a Doctrine DBAL connection; the platform is an object of the given class.
-     */
-    /**
+     *
      * @param class-string $platformClass
      */
     private function connection(string $platformClass, string $version, bool $fails = false): object
@@ -80,6 +79,9 @@ class SystemInfoTest extends TestCase
         yield 'SQLite' => [FakeSQLitePlatform::class, 'sqlite'];
     }
 
+    /**
+     * @param class-string $platformClass
+     */
     #[DataProvider('platforms')]
     public function testTheDatabase(string $platformClass, string $name): void
     {
@@ -96,7 +98,6 @@ class SystemInfoTest extends TestCase
 
         $info = (new SystemInfo(projectDir: $dir))->getInfo();
         self::assertSame('elkuku/shop', $info['project_id']);
-        self::assertArrayHasKey('project_id', $info);
     }
 
     /**
@@ -124,9 +125,8 @@ class SystemInfoTest extends TestCase
         (new Filesystem())->dumpFile($dir.'/project_id', $contents ?? '');
 
         $info = (new SystemInfo(projectDir: $dir))->getInfo();
-        self::assertNull($info['project_id']);
         // never guessed from anything else
-        self::assertArrayHasKey('project_id', $info);
+        self::assertNull($info['project_id']);
     }
 
     public function testMissingProjectIdFileIsNull(): void
@@ -180,10 +180,12 @@ class SystemInfoTest extends TestCase
 
         (new Filesystem())->dumpFile($this->deployLog, '');
         $info = (new SystemInfo(exposeLastDeploy: true, deployLogParser: new DeployLogParser(), deployLog: $this->deployLog))->getInfo();
+        self::assertArrayHasKey('last_deploy', $info);
         self::assertNull($info['last_deploy']);
 
         (new Filesystem())->dumpFile($this->deployLog, ">>>===\nMon 1 Jan\nstill running\n");
         $info = (new SystemInfo(exposeLastDeploy: true, deployLogParser: new DeployLogParser(), deployLog: $this->deployLog))->getInfo();
+        self::assertArrayHasKey('last_deploy', $info);
         self::assertSame(['at' => null, 'status' => 'unfinished'], $info['last_deploy']);
     }
 }

@@ -37,39 +37,75 @@ class DeployCalendar
         $first = $month->modify('first day of this month')->setTime(0, 0);
         $key = $first->format('Y-m');
 
-        /** @var array<string, list<int>> $byDay runs per day (Y-m-d), oldest first */
-        $byDay = [];
+        $months = $this->monthsWithRuns($runs);
+        $earlier = \array_values(\array_filter($months, static fn (string $m): bool => $m < $key));
+        $later = \array_values(\array_filter($months, static fn (string $m): bool => $m > $key));
+
+        return [
+            'label' => $first->format('F Y'),
+            'month' => $key,
+            'prev' => [] === $earlier ? null : $earlier[\count($earlier) - 1],
+            'next' => $later[0] ?? null,
+            'weeks' => $this->weeks($runs, $first, $selected),
+        ];
+    }
+
+    /**
+     * @param array<int, DeployRun> $runs
+     *
+     * @return list<string> the months (Y-m) with runs, oldest first
+     */
+    private function monthsWithRuns(array $runs): array
+    {
         $months = [];
+        foreach ($runs as $run) {
+            $date = $run->startedAtDate();
+            if (null !== $date) {
+                $months[$date->format('Y-m')] = true;
+            }
+        }
+
+        $months = \array_keys($months);
+        \sort($months);
+
+        return $months;
+    }
+
+    /**
+     * @param array<int, DeployRun> $runs
+     *
+     * @return array<string, list<int>> the positions of the runs per day (Y-m-d), oldest first
+     */
+    private function runsByDay(array $runs): array
+    {
+        $byDay = [];
         foreach ($runs as $position => $run) {
             $date = $run->startedAtDate();
-            if (null === $date) {
-                continue;
+            if (null !== $date) {
+                $byDay[$date->format('Y-m-d')][] = $position;
             }
-            $byDay[$date->format('Y-m-d')][] = $position;
-            $months[$date->format('Y-m')] = true;
         }
+
+        return $byDay;
+    }
+
+    /**
+     * @param array<int, DeployRun> $runs
+     *
+     * @return list<list<?array{day: int, runs: list<int>, latest: ?int, status: ?string, selected: bool}>>
+     */
+    private function weeks(array $runs, \DateTimeImmutable $first, ?int $selected): array
+    {
+        $byDay = $this->runsByDay($runs);
+        $key = $first->format('Y-m');
 
         $weeks = [];
         $week = \array_fill(0, (int) $first->format('N') - 1, null);
         $daysInMonth = (int) $first->format('t');
 
         for ($day = 1; $day <= $daysInMonth; ++$day) {
-            $positions = $byDay[$key.'-'.\str_pad((string) $day, 2, '0', STR_PAD_LEFT)] ?? [];
-            $status = null;
-            foreach ($positions as $position) {
-                $runStatus = $runs[$position]->status();
-                if (null === $status || self::SEVERITY[$runStatus] > self::SEVERITY[$status]) {
-                    $status = $runStatus;
-                }
-            }
-
-            $week[] = [
-                'day' => $day,
-                'runs' => $positions,
-                'latest' => [] === $positions ? null : $positions[\count($positions) - 1],
-                'status' => $status,
-                'selected' => null !== $selected && \in_array($selected, $positions, true),
-            ];
+            $positions = $byDay[$key.'-'.\str_pad((string) $day, 2, '0', \STR_PAD_LEFT)] ?? [];
+            $week[] = $this->day($runs, $day, $positions, $selected);
 
             if (7 === \count($week)) {
                 $weeks[] = $week;
@@ -81,17 +117,40 @@ class DeployCalendar
             $weeks[] = \array_pad($week, 7, null);
         }
 
-        $months = \array_keys($months);
-        \sort($months);
-        $earlier = \array_values(\array_filter($months, static fn (string $m): bool => $m < $key));
-        $later = \array_values(\array_filter($months, static fn (string $m): bool => $m > $key));
+        return $weeks;
+    }
 
+    /**
+     * @param array<int, DeployRun> $runs
+     * @param list<int>             $positions the runs of the day
+     *
+     * @return array{day: int, runs: list<int>, latest: ?int, status: ?string, selected: bool}
+     */
+    private function day(array $runs, int $day, array $positions, ?int $selected): array
+    {
         return [
-            'label' => $first->format('F Y'),
-            'month' => $key,
-            'prev' => [] === $earlier ? null : $earlier[\count($earlier) - 1],
-            'next' => $later[0] ?? null,
-            'weeks' => $weeks,
+            'day' => $day,
+            'runs' => $positions,
+            'latest' => [] === $positions ? null : $positions[\count($positions) - 1],
+            'status' => $this->worstStatus($runs, $positions),
+            'selected' => null !== $selected && \in_array($selected, $positions, true),
         ];
+    }
+
+    /**
+     * @param array<int, DeployRun> $runs
+     * @param list<int>             $positions
+     */
+    private function worstStatus(array $runs, array $positions): ?string
+    {
+        $status = null;
+        foreach ($positions as $position) {
+            $runStatus = $runs[$position]->status();
+            if (null === $status || self::SEVERITY[$runStatus] > self::SEVERITY[$status]) {
+                $status = $runStatus;
+            }
+        }
+
+        return $status;
     }
 }

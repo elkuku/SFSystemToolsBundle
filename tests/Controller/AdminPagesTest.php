@@ -185,12 +185,12 @@ class AdminPagesTest extends TestCase
             $client = $this->client('ROLE_USER');
             $client->request('GET', $url);
             self::assertSame(403, $client->getResponse()->getStatusCode(), $url);
-            $this->kernel->shutdown();
+            $this->kernel?->shutdown();
 
             $client = $this->client(null);
             $client->request('GET', $url);
             self::assertSame(401, $client->getResponse()->getStatusCode(), $url);
-            $this->kernel->shutdown();
+            $this->kernel?->shutdown();
         }
     }
 

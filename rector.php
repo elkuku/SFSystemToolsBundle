@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
-use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
 
 return RectorConfig::configure()
@@ -13,8 +12,6 @@ return RectorConfig::configure()
         __DIR__.'/tests',
     ])
     ->withSkip([
-        // $open is a by-reference closure variable; Rector thinks it is always false.
-        ReduceAlwaysFalseIfOrRector::class => [__DIR__.'/src/Service/DeployLogParser.php'],
         // ini_get() returns string|false; keep the cast.
         RecastingRemovalRector::class,
     ])

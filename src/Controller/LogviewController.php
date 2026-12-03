@@ -36,20 +36,7 @@ class LogviewController
             throw new AccessDeniedException();
         }
 
-        /** @var list<DeployRun> $runs oldest first */
-        $runs = [];
-        $error = null;
-
-        if (!\is_file($this->logFile)) {
-            $error = 'No deploy log found at '.$this->logFile;
-        } else {
-            $contents = @\file_get_contents($this->logFile);
-            if (false === $contents) {
-                $error = 'The deploy log could not be read: '.$this->logFile;
-            } else {
-                $runs = $this->parser->parse($contents);
-            }
-        }
+        [$runs, $error] = $this->readRuns();
 
         $now = new \DateTimeImmutable();
         $latest = [] === $runs ? null : \count($runs) - 1;
@@ -59,22 +46,7 @@ class LogviewController
         $selected = false !== $position && isset($runs[$position]) ? $position : $latest;
         $run = null === $selected ? null : $runs[$selected];
 
-        // The requested month, or the one of the selected run, or the current one.
-        $monthParam = (string) $request->query->get('month', '');
-        $month = 1 === \preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monthParam)
-            ? new \DateTimeImmutable($monthParam.'-01')
-            : ($run?->startedAtDate() ?? $now);
-
-        // Other runs on the same day as the selected one, for switching between them.
-        $sameDay = [];
-        $day = $run?->startedAtDate()?->format('Y-m-d');
-        if (null !== $day) {
-            foreach ($runs as $i => $other) {
-                if ($other->startedAtDate()?->format('Y-m-d') === $day) {
-                    $sameDay[] = ['position' => $i, 'run' => $other];
-                }
-            }
-        }
+        $sameDay = $this->sameDay($runs, $run);
 
         return new Response($this->twig->render('@KuKuSFSystemTools/logview.html.twig', [
             'base_template' => $this->baseTemplate,
@@ -83,7 +55,7 @@ class LogviewController
             'run_count' => \count($runs),
             'failed_count' => \count(\array_filter($runs, static fn (DeployRun $r): bool => DeployRun::STATUS_OK !== $r->status())),
             'latest_ago' => null === $latest ? null : $runs[$latest]->startedAgo($now),
-            'calendar' => (new DeployCalendar())->build($runs, $month, $selected),
+            'calendar' => (new DeployCalendar())->build($runs, $this->month($request, $run, $now), $selected),
             'undated' => \array_filter($runs, static fn (DeployRun $r): bool => !$r->startedAtDate() instanceof \DateTimeImmutable),
             'selected' => $selected,
             'is_latest' => null !== $selected && $selected === $latest,
@@ -92,5 +64,58 @@ class LogviewController
             'run_ago' => $run?->startedAgo($now),
             'same_day' => \count($sameDay) > 1 ? $sameDay : [],
         ]));
+    }
+
+    /**
+     * @return array{list<DeployRun>, ?string} the runs, oldest first, and an error if the log can't be read
+     */
+    private function readRuns(): array
+    {
+        if (!\is_file($this->logFile)) {
+            return [[], 'No deploy log found at '.$this->logFile];
+        }
+
+        $contents = @\file_get_contents($this->logFile);
+        if (false === $contents) {
+            return [[], 'The deploy log could not be read: '.$this->logFile];
+        }
+
+        return [$this->parser->parse($contents), null];
+    }
+
+    /**
+     * The requested month (Y-m), or the one of the selected run, or the current one.
+     */
+    private function month(Request $request, ?DeployRun $run, \DateTimeImmutable $now): \DateTimeImmutable
+    {
+        $month = (string) $request->query->get('month', '');
+
+        return 1 === \preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)
+            ? new \DateTimeImmutable($month.'-01')
+            : ($run?->startedAtDate() ?? $now);
+    }
+
+    /**
+     * The runs on the same day as the selected one, for switching between them.
+     *
+     * @param list<DeployRun> $runs
+     *
+     * @return list<array{position: int, run: DeployRun}>
+     */
+    private function sameDay(array $runs, ?DeployRun $run): array
+    {
+        $day = $run?->startedAtDate()?->format('Y-m-d');
+        if (null === $day) {
+            return [];
+        }
+
+        $sameDay = [];
+        foreach ($runs as $i => $other) {
+            if ($other->startedAtDate()?->format('Y-m-d') === $day) {
+                $sameDay[] = ['position' => $i, 'run' => $other];
+            }
+        }
+
+        return $sameDay;
     }
 }

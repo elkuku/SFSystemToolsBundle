@@ -62,6 +62,15 @@ class KuKuSFSystemToolsBundle extends AbstractBundle
         ;
     }
 
+    /**
+     * @param array{
+     *     expose_sf_version: bool,
+     *     expose_php_version: bool,
+     *     expose_db_version: bool,
+     *     expose_last_deploy: bool,
+     *     admin: array{enabled: bool, role: string, base_template: string, deploy_log: string},
+     * } $config the processed configuration, see configure()
+     */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $services = $container->services();
